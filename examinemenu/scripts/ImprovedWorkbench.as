@@ -106,26 +106,26 @@ package
          this._examineMenu.stage.addEventListener(KeyboardEvent.KEY_UP,this.keyUpHandler);
       }
       
-      public static function ShowMessage(param1:String) : void
+      public static function ShowMessage(message:String) : void
       {
-         GlobalFunc.ShowHUDMessage("[" + MOD_NAME + " v" + VERSION + "] " + param1);
+         GlobalFunc.ShowHUDMessage("[" + MOD_NAME + " v" + VERSION + "] " + message);
       }
       
-      public static function toString(param1:Object) : String
+      public static function toString(data:Object) : String
       {
-         return new JSONEncoder(param1).getString();
+         return new JSONEncoder(data).getString();
       }
       
-      public static function getApiData(param1:String) : Object
+      public static function getApiData(dataProvider:String) : Object
       {
          try
          {
-            return BSUIDataManager.GetDataFromClient(param1).data;
+            return BSUIDataManager.GetDataFromClient(dataProvider).data;
          }
          catch(e:Error)
          {
          }
-         return {"message":"Error extracting data for " + param1};
+         return {"message":"Error extracting data for " + dataProvider};
       }
       
       private static function parseNumber(obj:Object, defaultValue:Object = 0) : Number
@@ -237,14 +237,14 @@ package
                Debug = true;
                _examineMenu.displayError("Error loading config: " + e.text);
             };
-            loaderComplete = function(param1:Event):void
+            loaderComplete = function(event:Event):void
             {
-               var _loc2_:Object;
+               var jsonData:Object;
                var line:uint;
                try
                {
-                  _loc2_ = new JSONDecoder(loader.data,false).getValue();
-                  _config = _loc2_;
+                  jsonData = new JSONDecoder(loader.data,false).getValue();
+                  _config = jsonData;
                   ShowDurability = Boolean(_config.showDurabilityValue);
                   EnableRepairAll = Boolean(_config.enableExamineRepairAll);
                   EnableQuickRepairButton = Boolean(_config.enableQuickRepairButton);
@@ -868,14 +868,14 @@ package
          }
       }
       
-      private function onSubUpdated(param1:Event) : *
+      private function onSubUpdated(event:Event) : *
       {
-         var data:String = toString(param1);
+         var data:String = toString(event);
          this._examineMenu.displayError("Event listener data for: " + Config.testMethod);
          this._examineMenu.displayError(data);
       }
       
-      public function ProcessUserEvent(param1:String, param2:Boolean) : Boolean
+      public function ProcessUserEvent(strEventName:String, isKeyDown:Boolean) : Boolean
       {
          if(!Debug)
          {
@@ -883,9 +883,9 @@ package
          }
          if(Config.debugKeys)
          {
-            this._examineMenu.displayError("Event: " + param1 + " (" + param2 + ")");
+            this._examineMenu.displayError("Event: " + strEventName + " (" + isKeyDown + ")");
          }
-         if(param1 == "Up")
+         if(strEventName == "Up")
          {
             if(Config.testMethod != null)
             {
@@ -895,15 +895,15 @@ package
                this._examineMenu.displayError(data);
             }
          }
-         else if(param1 == "Down")
+         else if(strEventName == "Down")
          {
             var _i:* = 0;
          }
-         else if(param1 == "Left")
+         else if(strEventName == "Left")
          {
             this._examineMenu.displayError("CLS",true);
          }
-         else if(param1 == "Right")
+         else if(strEventName == "Right")
          {
             if(Config.childrenOf)
             {
@@ -974,7 +974,7 @@ package
             this._examineMenu.displayError("Legendary Mods to Block: " + this.legendaryModBlockList.join(", "));
          }
          setTimeout(loadExistingItemsmodIni,25);
-         setTimeout(writeLegendaryModsToFile,100);
+         setTimeout(writeLegendaryModsToFile,1000);
       }
       
       private function writeLegendaryModsToFile() : *
@@ -991,6 +991,7 @@ package
          if(!this.isSfeDefined() && !Config.SFEENABLED)
          {
             this._examineMenu.displayError("Cannot find SFE, saving Legendary mods cancelled!");
+            ShowMessage("Cannot find SFE, saving Legendary mods cancelled!");
             return;
          }
          this.hasScannedLegendaryMods = true;
@@ -1222,7 +1223,7 @@ package
          loader = null;
          try
          {
-            loaderComplete = function(param1:Event):void
+            loaderComplete = function(event:Event):void
             {
                var data:Object;
                var decoder:JsonDecoderAsync;
