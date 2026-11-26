@@ -22,7 +22,7 @@ package
       
       private static const MAX_CRAFTABLE:uint = 255;
       
-      public static const VERSION:String = "1.9.7";
+      public static const VERSION:String = "1.9.8";
       
       public static const MOD_NAME:String = "ImprovedWorkbench";
       
@@ -30,9 +30,9 @@ package
       
       public static var LEGENDARY_LOAD_FILE_LOCATION:String = "../LegendaryMods.ini";
       
-      public static const LEGENDARY_MOD_LOCALIZED:Array = ["LEGENDARY MOD","MOD LÉGENDAIRE","MÓDULO LEGENDARIO","LEGENDÄRE","MODIFICA LEGGENDARIA","LEGENDARNA MODYFIKACJA","MOD LENDÁRIO","ЛЕГЕНДАРНЫЙ МОДУЛЬ","Легендарный модуль","レジェンダリーモジュール","전설적인 개조","传奇改装件","傳奇改造配件"];
+      public static const LEGENDARY_MOD_LOCALIZED:Array = ["LEGENDARY MOD","MODULE LÉGENDAIRE","MÓDULO LEGENDARIO","LEGENDÄRE","MODIFICA LEGGENDARIA","LEGENDARNA MODYFIKACJA","MOD LENDÁRIO","ЛЕГЕНДАРНАЯ МОДИФИКАЦИЯ","レジェンダリーモジュール","전설적인 개조","传奇改装件","傳奇改造配件"];
       
-      public static const LEGENDARY_MOD_CURRENTLY_REGEX:* = /(Currently|Aktuell|Actualmente|Valeur actuelle|Attuale|現在|현재|Obecnie|Atualmente|Сейчас|当前效果为|目前為).*$/;
+      public static const LEGENDARY_MOD_CURRENTLY_REGEX:* = /(Currently|Aktuell|Actualmente|Valeur actuelle|Attuale|現在|현재|Obecnie|Atualmente|Сейчас|当前|目前).*$/;
       
       public static const LEGENDARY_MOD_ARMOR_REGEX:* = /(ARMOR|Rüstung|Armadura|Armure|Armatura|アーマー|방어구|Pancerz|Броня|装甲|裝甲)/i;
       
