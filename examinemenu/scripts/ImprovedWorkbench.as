@@ -22,7 +22,7 @@ package
       
       private static const MAX_CRAFTABLE:uint = 255;
       
-      public static const VERSION:String = "1.9.8";
+      public static const VERSION:String = "1.9.9";
       
       public static const MOD_NAME:String = "ImprovedWorkbench";
       
@@ -994,6 +994,13 @@ package
             ShowMessage("Cannot find SFE, saving Legendary mods cancelled!");
             return;
          }
+         var accountInfoData:* = BSUIDataManager.GetDataFromClient("AccountInfoData").data;
+         if(accountInfoData.worldType == 7 || accountInfoData.worldType == 6 || accountInfoData.worldType == 5 && accountInfoData.athenaName != null && accountInfoData.athenaName.length > 0)
+         {
+            this._examineMenu.displayError("Custom world, saving Legendary mods cancelled!");
+            ShowMessage("Custom world, saving Legendary mods cancelled!");
+            return;
+         }
          this.hasScannedLegendaryMods = true;
          var legendaryModsList1:* = this.getAvailableLegendaryMods();
          this._examineMenu.onFilterAtx();
@@ -1141,7 +1148,7 @@ package
                               }
                               else
                               {
-                                 legendaryModDesc["unknown_" + k] = part;
+                                 legendaryModDesc["unknown_" + k] = part.slice(endOfBracketIndex + 2);
                               }
                            }
                            else if(legendaryModName.search(LEGENDARY_MOD_RAPID_REGEX) > -1)
