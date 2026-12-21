@@ -22,7 +22,7 @@ package
       
       private static const MAX_CRAFTABLE:uint = 255;
       
-      public static const VERSION:String = "1.9.10";
+      public static const VERSION:String = "1.9.11";
       
       public static const MOD_NAME:String = "ImprovedWorkbench";
       
@@ -294,6 +294,7 @@ package
          }
          catch(e:Error)
          {
+            Debug = true;
             ShowMessage("Error loading config: " + e);
          }
       }
@@ -741,6 +742,7 @@ package
          }
          catch(e:*)
          {
+            Debug = true;
             _examineMenu.displayError("initUI error (" + errorCode + "): " + e);
          }
       }
@@ -807,6 +809,7 @@ package
          }
          catch(e:*)
          {
+            Debug = true;
             _examineMenu.displayError("Error updating inventory count: " + e);
          }
          this.updateComponentsCount();
@@ -835,6 +838,7 @@ package
          }
          catch(e:*)
          {
+            Debug = true;
             _examineMenu.displayError("Error updating components count: " + e);
          }
       }
@@ -974,7 +978,7 @@ package
             this._examineMenu.displayError("Legendary Mods to Block: " + this.legendaryModBlockList.join(", "));
          }
          setTimeout(loadExistingItemsmodIni,25);
-         setTimeout(writeLegendaryModsToFile,1000);
+         setTimeout(writeLegendaryModsToFile,350);
       }
       
       private function writeLegendaryModsToFile() : *
@@ -999,6 +1003,13 @@ package
          {
             this._examineMenu.displayError("Custom world, saving Legendary mods cancelled!");
             ShowMessage("Custom world, saving Legendary mods cancelled!");
+            return;
+         }
+         var characterName:* = BSUIDataManager.GetDataFromClient("CharacterNameData").data.characterName;
+         if(!characterName)
+         {
+            this._examineMenu.displayError("Error fetching character name, saving Legendary mods cancelled!");
+            ShowMessage("Error fetching character name, saving Legendary mods cancelled!");
             return;
          }
          this.hasScannedLegendaryMods = true;
@@ -1055,20 +1066,28 @@ package
             currentMod.isKept = this.legendaryModKeepList.indexOf(currentMod.fullName) != -1 || this.legendaryModKeepList.indexOf(currentModName) != -1;
             j++;
          }
-         var characterName:* = BSUIDataManager.GetDataFromClient("CharacterNameData").data.characterName;
-         if(!characterName)
-         {
-            return;
-         }
          if(_legendaryModsFromIni != null)
          {
             _legendaryModsFromIni.version = VERSION;
             if(!_legendaryModsFromIni.characterInventories)
             {
+               var prevLegendaryMods:* = null;
                _legendaryModsFromIni.characterInventories = {};
+            }
+            else if(_legendaryModsFromIni.characterInventories[characterName] != null)
+            {
+               prevLegendaryMods = _legendaryModsFromIni.characterInventories[characterName].legendaryMods;
+            }
+            else
+            {
+               prevLegendaryMods = null;
             }
             _legendaryModsFromIni.characterInventories[characterName] = {"legendaryMods":allLegendaryMods};
             this.writeData(new JSONEncoder(_legendaryModsFromIni).getString());
+            if(prevLegendaryMods != null && _config.legendaryModTrackingConfig.displayChanges)
+            {
+               this.compareLearnedLegendaryMods(prevLegendaryMods,allLegendaryMods,characterName);
+            }
          }
          else
          {
@@ -1187,6 +1206,137 @@ package
          return learnedModsList;
       }
       
+      private function compareLearnedLegendaryMods(oldMods:Array, newMods:Array, characterName:String) : void
+      {
+         var modPair:*;
+         var currentMod:Object;
+         var hasChanges:Boolean;
+         var prevDebug:Boolean;
+         var delayDisableLog:uint;
+         var oldModsDict:* = {};
+         var newModsDict:* = {};
+         var addedMods:Array = [];
+         var removedMods:Array = [];
+         var learnedMods:Array = [];
+         var unlearnedMods:Array = [];
+         var invalidMods:Array = [];
+         var knownModsCount:Array = [[0,0],[0,0],[0,0],[0,0]];
+         var i:int = 0;
+         try
+         {
+            while(i < oldMods.length)
+            {
+               currentMod = oldMods[i];
+               oldModsDict[currentMod.fullName] = currentMod;
+               i++;
+            }
+            i = 0;
+            while(i < newMods.length)
+            {
+               currentMod = newMods[i];
+               newModsDict[currentMod.fullName] = currentMod;
+               if(oldModsDict[currentMod.fullName] == null)
+               {
+                  addedMods.push(currentMod.fullName);
+               }
+               else if(oldModsDict[currentMod.fullName].isLearned != currentMod.isLearned)
+               {
+                  if(currentMod.isLearned)
+                  {
+                     learnedMods.push(currentMod.fullName);
+                  }
+                  else
+                  {
+                     unlearnedMods.push(currentMod.fullName);
+                  }
+               }
+               if(currentMod.stars > 0 && currentMod.stars <= knownModsCount.length)
+               {
+                  knownModsCount[currentMod.stars - 1][0] += int(currentMod.isLearned);
+               }
+               else
+               {
+                  invalidMods.push(currentMod.fullName);
+               }
+               knownModsCount[currentMod.stars - 1][1]++;
+               i++;
+            }
+            i = 0;
+            while(i < oldMods.length)
+            {
+               currentMod = oldMods[i];
+               if(newModsDict[currentMod.fullName] == null)
+               {
+                  removedMods.push(currentMod.fullName);
+               }
+               i++;
+            }
+            prevDebug = Debug;
+            Debug = true;
+            this._examineMenu.displayError("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
+            this._examineMenu.displayError("Legendary mod tracking log for: " + characterName);
+            this._examineMenu.displayError("Total mods known:");
+            i = 0;
+            while(i < knownModsCount.length)
+            {
+               modPair = knownModsCount[i];
+               this._examineMenu.displayError("¬¬¬¬¬".substr(0,i + 1) + " " + modPair[0] + "/" + modPair[1] + " (" + (100 * modPair[0] / (modPair[1] > 0 ? modPair[1] : 1)).toFixed(0) + "%)");
+               i++;
+            }
+            hasChanges = false;
+            if(addedMods.length)
+            {
+               hasChanges = true;
+               this._examineMenu.displayError("Mods added (" + addedMods.length + "): " + addedMods.join(", "));
+            }
+            if(learnedMods.length)
+            {
+               hasChanges = true;
+               this._examineMenu.displayError("Mods learned (" + learnedMods.length + "): " + learnedMods.join(", "));
+            }
+            if(removedMods.length)
+            {
+               hasChanges = true;
+               this._examineMenu.displayError("MODS REMOVED (" + removedMods.length + "): " + removedMods.join(", "));
+            }
+            if(unlearnedMods.length)
+            {
+               hasChanges = true;
+               this._examineMenu.displayError("MODS UNLEARNED (" + unlearnedMods.length + "): " + unlearnedMods.join(", "));
+               this._examineMenu.displayError("UNLEARNED MODS ARE MOST LIKELY GAME BUG - CONSIDER REPORTING IT TO DEVS!");
+               setTimeout(this._examineMenu.displayError,14000," ");
+            }
+            if(invalidMods.length)
+            {
+               hasChanges = true;
+               this._examineMenu.displayError("Mods with invalid number of stars (" + invalidMods.length + "): " + invalidMods.join(", "));
+            }
+            if(hasChanges)
+            {
+               delayDisableLog = uint(unlearnedMods.length ? 14100 : 7100);
+               setTimeout(this._examineMenu.displayError,7000," ");
+            }
+            else
+            {
+               this._examineMenu.displayError("No mod changes");
+               delayDisableLog = 100;
+            }
+            this._examineMenu.displayError("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~");
+            if(Debug != prevDebug)
+            {
+               setTimeout(function():void
+               {
+                  Debug = prevDebug;
+               },delayDisableLog);
+            }
+         }
+         catch(e:*)
+         {
+            Debug = true;
+            this._examineMenu.displayError("Error in compareLearnedLegendaryMods: " + e);
+         }
+      }
+      
       public function isSfeDefined() : Boolean
       {
          return this._examineMenu.__SFCodeObj != null && this._examineMenu.__SFCodeObj.call != null;
@@ -1208,6 +1358,7 @@ package
          }
          catch(e:Error)
          {
+            Debug = true;
             this._examineMenu.displayError("Error saving Legendary mods! " + e);
          }
       }
@@ -1256,6 +1407,7 @@ package
                }
                catch(e:Error)
                {
+                  Debug = true;
                   _examineMenu.displayError("Error parsing existing LegendaryMods file " + e);
                }
                if(_legendaryModsFromIni)
@@ -1274,6 +1426,7 @@ package
          }
          catch(e:Error)
          {
+            Debug = true;
             _examineMenu.displayError("Error loading existing LegendaryMods file: " + e.getStackTrace());
          }
       }
