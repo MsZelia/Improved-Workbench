@@ -29,6 +29,7 @@
 	
 	"legendaryModTrackingConfig": {
 		"enabled": true,
+		"displayChanges": true,
 		"keepList": [
 			"Adrenal",
 			"Feral's",
